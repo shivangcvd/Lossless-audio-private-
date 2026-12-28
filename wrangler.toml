@@ -2,7 +2,7 @@
 #   npm run deploy:cf            -> deploy
 #   npm run dev:cf               -> local dev on http://localhost:8787
 #   wrangler secret put QOBUZ_ID_SECRET   (required, one-time)
-name = "lossless-extension"
+name = "lossless-audio-private"
 main = "src/worker.ts"
 compatibility_date = "2025-09-01"
 # node:crypto (HMAC for signed track IDs) and Buffer need Node compat.
