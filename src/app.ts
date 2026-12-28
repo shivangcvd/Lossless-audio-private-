@@ -279,6 +279,14 @@ export function createApp(env: Env): App {
           backgroundFor.get(request),
         );
       } catch (error) {
+        console.error(
+          JSON.stringify({
+            level: "error",
+            msg: "audio relay failed",
+            host: new URL(stream.url).host,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
         // 503 means "busy, try again": Echo Music then waits and pauses its
         // prefetching instead of dropping the song.
         if (error instanceof RelayError)

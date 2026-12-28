@@ -390,10 +390,15 @@ async function relay(
     first.status === 206 && contentRange && contentRange[3] !== "*" && Number(contentRange[1]) === start;
   if (!usable) {
     // 416, errors, an origin that ignores Range, or no total length:
-    // stop the parallel work and answer with a single request.
+    // stop the parallel work and answer with a single request. The first
+    // response's fetch shares these abort signals, so its body must be
+    // read or cancelled before aborting: cancelling an aborted body rejects.
+    if (first.status === 416 || !first.ok) {
+      const answer = await finish(first, method, contentType).finally(stopAll);
+      return answer;
+    }
+    await first.body?.cancel().catch(() => undefined);
     stopAll();
-    if (first.status === 416 || !first.ok) return finish(first, method, contentType);
-    await first.body?.cancel();
     const retry = await fetch(url, {
       headers: rangeHeader ? { ...baseHeaders, range: rangeHeader } : baseHeaders,
     });
@@ -609,7 +614,7 @@ async function finish(
     await upstream.body?.cancel();
     throw new RelayError(
       upstream.status === 404 ? 404 : BUSY(upstream.status) || upstream.status >= 500 ? 503 : 502,
-      "audio upstream unavailable",
+      `audio upstream answered HTTP ${upstream.status}`,
     );
   }
   const headers = new Headers({
