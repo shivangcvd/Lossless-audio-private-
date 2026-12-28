@@ -3,11 +3,6 @@
   "framework": null,
   "buildCommand": "npm run typecheck && mkdir -p public && printf 'User-agent: *\\nDisallow: /\\n' > public/robots.txt",
   "outputDirectory": "public",
-  "functions": {
-    "app.ts": {
-      "maxDuration": 300
-    }
-  },
   "headers": [
     {
       "source": "/(.*)",
