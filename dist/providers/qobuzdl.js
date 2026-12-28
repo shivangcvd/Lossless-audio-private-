@@ -17,9 +17,10 @@ export class QobuzDlProvider {
         const url = data && typeof data.url === 'string' ? data.url : undefined;
         if (!url || !/^https:\/\//i.test(url))
             return null;
-        // The upstream endpoint returns only a URL. Do not infer codec, bitrate,
-        // bit depth, Dolby, or encryption metadata that it did not provide.
-        return { url, manifest: 'none', encrypted: false };
+        // The upstream endpoint returns only a URL. Its container follows from
+        // the quality id asked for (27 is FLAC, 5 is MP3); nothing else (bitrate,
+        // bit depth, Dolby) is inferred.
+        return { url, format: qualityId(quality) === '5' ? 'mp3' : 'flac', manifest: 'none', encrypted: false };
     }
     async request(path, params) {
         const url = new URL(path, this.config.apiBaseUrl);

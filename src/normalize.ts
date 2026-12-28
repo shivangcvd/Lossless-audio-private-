@@ -1,12 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { PublicTrack, QobuzStream, QobuzTrack, Quality } from "./types.js";
 
-const DEFAULT_ID_SECRET = "qobuz-EchoMusic-id-secret-v1";
-
-export function publicId(
-  track: QobuzTrack,
-  secret = DEFAULT_ID_SECRET,
-): string {
+export function publicId(track: QobuzTrack, secret: string): string {
   const encoded = Buffer.from(track.upstreamId, "utf8").toString("base64url");
   const signature = sign(encoded, secret);
   return `qobuz_${encoded}_${signature}`;
@@ -14,7 +9,7 @@ export function publicId(
 
 export function upstreamIdFromPublicId(
   id: string,
-  secret = DEFAULT_ID_SECRET,
+  secret: string,
 ): string | undefined {
   const match = /^qobuz_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]{16})$/.exec(id);
   if (!match) return undefined;
@@ -33,7 +28,7 @@ export function upstreamIdFromPublicId(
 
 export function normalizeTrack(
   track: QobuzTrack,
-  secret?: string,
+  secret: string,
 ): PublicTrack {
   if (!track.upstreamId.trim() || !track.title.trim())
     throw new Error("provider returned an unusable track");
@@ -95,7 +90,8 @@ export function inferFormat(stream: QobuzStream): string {
 }
 
 function sign(encoded: string, secret: string): string {
-  return createHmac("sha256", secret || DEFAULT_ID_SECRET)
+  if (!secret) throw new Error("an ID signing secret is required");
+  return createHmac("sha256", secret)
     .update(encoded)
     .digest("base64url")
     .slice(0, 16);

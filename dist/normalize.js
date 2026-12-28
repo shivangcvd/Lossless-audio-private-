@@ -1,11 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-const DEFAULT_ID_SECRET = "qobuz-EchoMusic-id-secret-v1";
-export function publicId(track, secret = DEFAULT_ID_SECRET) {
+export function publicId(track, secret) {
     const encoded = Buffer.from(track.upstreamId, "utf8").toString("base64url");
     const signature = sign(encoded, secret);
     return `qobuz_${encoded}_${signature}`;
 }
-export function upstreamIdFromPublicId(id, secret = DEFAULT_ID_SECRET) {
+export function upstreamIdFromPublicId(id, secret) {
     const match = /^qobuz_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]{16})$/.exec(id);
     if (!match)
         return undefined;
@@ -59,12 +58,31 @@ export function streamResponse(stream, requested) {
         throw new Error("unsupported manifest type");
     return {
         ...stream,
-        format: stream.format?.toLowerCase(),
+        format: (stream.format ?? inferFormat(stream)).toLowerCase() || undefined,
         quality: stream.quality ?? requested,
     };
 }
+/**
+ * A format for a provider that did not name one, from the codec, the
+ * container or the URL's extension. Echo Music on Android labels a stream
+ * without "flac" in its format as MP3 and keeps its cache as YouTube bytes.
+ */
+export function inferFormat(stream) {
+    const named = (stream.codec ?? stream.container ?? "").toLowerCase();
+    if (named)
+        return named;
+    try {
+        const ext = /\.([a-z0-9]{2,4})$/i.exec(new URL(stream.url).pathname)?.[1];
+        return ext?.toLowerCase() ?? "";
+    }
+    catch {
+        return "";
+    }
+}
 function sign(encoded, secret) {
-    return createHmac("sha256", secret || DEFAULT_ID_SECRET)
+    if (!secret)
+        throw new Error("an ID signing secret is required");
+    return createHmac("sha256", secret)
         .update(encoded)
         .digest("base64url")
         .slice(0, 16);

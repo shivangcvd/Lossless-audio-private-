@@ -21,8 +21,15 @@ test('validates input and rejects unsupported methods', async () => {
 });
 
 test('config is read from the supplied env, not process.env', () => {
-  assert.equal(loadConfig({ CACHE_TTL_SECONDS: '10' }).cacheTtlMs, 10_000);
-  assert.throws(() => loadConfig({ QOBUZ_PROVIDER: 'wat' }));
+  assert.equal(loadConfig({ QOBUZ_ID_SECRET: 'test-secret', CACHE_TTL_SECONDS: '10' }).cacheTtlMs, 10_000);
+  assert.throws(() => loadConfig({ QOBUZ_ID_SECRET: 'test-secret', QOBUZ_PROVIDER: 'wat' }));
+});
+
+test('refuses to start without a private QOBUZ_ID_SECRET', () => {
+  assert.throws(() => loadConfig({}), /QOBUZ_ID_SECRET is required/);
+  assert.throws(() => loadConfig({ QOBUZ_ID_SECRET: '   ' }), /QOBUZ_ID_SECRET is required/);
+  assert.throws(() => loadConfig({ QOBUZ_ID_SECRET: 'qobuz-EchoMusic-id-secret-v1' }), /QOBUZ_ID_SECRET is required/);
+  assert.throws(() => createApp({ QOBUZ_PROVIDER: 'stub' }), /QOBUZ_ID_SECRET is required/);
 });
 
 test('monochrome streams are relayed through /play with Range passthrough', async () => {
