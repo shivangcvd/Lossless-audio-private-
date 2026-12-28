@@ -48,6 +48,19 @@ function publicBaseUrl(value?: string): string | undefined {
   return url.origin;
 }
 
+// The secret that earlier versions silently fell back to. It is public, so a
+// deployment still using it must be treated as unconfigured.
+const LEGACY_PUBLIC_ID_SECRET = "qobuz-EchoMusic-id-secret-v1";
+
+function idSecret(value?: string): string {
+  const secret = value?.trim();
+  if (!secret || secret === LEGACY_PUBLIC_ID_SECRET)
+    throw new Error(
+      "QOBUZ_ID_SECRET is required: set it to a long random value (openssl rand -hex 32)",
+    );
+  return secret;
+}
+
 export function loadConfig(env: Env = {}): Config {
   const provider = (env.QOBUZ_PROVIDER ?? "multi").toLowerCase();
   if (
@@ -81,7 +94,7 @@ export function loadConfig(env: Env = {}): Config {
     requestTimeoutMs: positiveInt(env, "REQUEST_TIMEOUT_MS", 6000),
     upstreamRetries: positiveInt(env, "UPSTREAM_RETRIES", 1),
     cacheTtlMs: positiveInt(env, "CACHE_TTL_SECONDS", 300) * 1000,
-    idSecret: env.QOBUZ_ID_SECRET ?? "qobuz-EchoMusic-id-secret-v1",
+    idSecret: idSecret(env.QOBUZ_ID_SECRET),
     provider,
     apiBaseUrl,
     searchPath: env.QOBUZ_SEARCH_PATH,

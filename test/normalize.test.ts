@@ -3,16 +3,23 @@ import assert from 'node:assert/strict';
 import { normalizeTrack, streamResponse, upstreamIdFromPublicId } from '../src/normalize.js';
 import { TtlCache } from '../src/cache.js';
 
+const SECRET = 'test-secret';
+
 test('normalizes a track to an opaque stable id', () => {
-  const track = normalizeTrack({ upstreamId: '123', title: 'Song', artist: 'Artist', artworkURL: 'https://cdn.example/a.jpg' });
+  const track = normalizeTrack({ upstreamId: '123', title: 'Song', artist: 'Artist', artworkURL: 'https://cdn.example/a.jpg' }, SECRET);
   assert.match(track.id, /^qobuz_[A-Za-z0-9_-]+$/);
   assert.equal(track.title, 'Song');
-  assert.equal(upstreamIdFromPublicId(track.id), '123');
+  assert.equal(upstreamIdFromPublicId(track.id, SECRET), '123');
 });
 
-test('signed IDs reject tampering', () => {
-  const id = normalizeTrack({ upstreamId: '123', title: 'Song' }).id;
-  assert.equal(upstreamIdFromPublicId(`${id.slice(0, -1)}x`), undefined);
+test('signed IDs reject tampering and a different secret', () => {
+  const id = normalizeTrack({ upstreamId: '123', title: 'Song' }, SECRET).id;
+  assert.equal(upstreamIdFromPublicId(`${id.slice(0, -1)}x`, SECRET), undefined);
+  assert.equal(upstreamIdFromPublicId(id, 'another-secret'), undefined);
+});
+
+test('signing without a secret throws instead of using a default', () => {
+  assert.throws(() => normalizeTrack({ upstreamId: '123', title: 'Song' }, ''));
 });
 
 test('cache exposes stale values for outage fallback', async () => {
@@ -24,7 +31,7 @@ test('cache exposes stale values for outage fallback', async () => {
 });
 
 test('drops non-absolute artwork URLs', () => {
-  assert.equal(normalizeTrack({ upstreamId: '123', title: 'Song', artworkURL: '/cover.jpg' }).artworkURL, undefined);
+  assert.equal(normalizeTrack({ upstreamId: '123', title: 'Song', artworkURL: '/cover.jpg' }, SECRET).artworkURL, undefined);
 });
 
 test('rejects encrypted or non-HTTPS streams', () => {
